@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>View Complaint - SnapFix Admin</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+</head>
+<body>
+    <header>
+        <h1>SnapFix Admin</h1>
+        <nav>
+            <a href="/">Home</a>
+            <a href="/admin">Dashboard</a>
+            <a href="/admin/technicians">Technicians</a>
+        </nav>
+    </header>
+
+    <main class="admin-container">
+        <!-- Flash messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div class="breadcrumb">
+            <a href="/admin">← Back to Dashboard</a>
+        </div>
+
+        <div class="complaint-detail-container">
+            <!-- Complaint Header -->
+            <div class="complaint-header">
+                <div>
+                    <h2>Complaint #{{ complaint.complaint_id }}</h2>
+                    <p class="submitted-date">Submitted on {{ complaint.created_at.strftime('%B %d, %Y at %I:%M %p') }}</p>
+                </div>
+                <div class="header-status">
+                    <span class="status-badge-large status-{{ complaint.status }}">
+                        {{ complaint.status|replace('_', ' ')|capitalize }}
+                    </span>
+                </div>
+            </div>
+
+            <!-- Main Content Grid -->
+            <div class="detail-grid">
+                <!-- Left Column - Complaint Details -->
+                <div class="detail-card">
+                    <h3>Complaint Details</h3>
+                    
+                    <div class="detail-item">
+                        <label>Category:</label>
+                        <span class="category-tag category-{{ complaint.category }}">{{ complaint.category|capitalize }}</span>
+                    </div>
+
+                    <div class="detail-item">
+                        <label>Description:</label>
+                        <p class="description-text">{{ complaint.description }}</p>
+                    </div>
+
+                    <div class="detail-item">
+                        <label>Location:</label>
+                        <p>{{ complaint.location }}</p>
+                    </div>
+
+                    {% if complaint.photo_path %}
+                    <div class="detail-item">
+                        <label>Uploaded Photo:</label>
+                        <div class="photo-container">
+                            <img src="{{ url_for('static', filename='uploads/' + complaint.photo_path) }}" 
+                                 alt="Complaint photo" 
+                                 class="complaint-photo"
+                                 onclick="openPhotoModal(this.src)">
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Right Column - User Info & Assignment -->
+                <div class="detail-card">
+                    <h3>User Information</h3>
+                    
+                    <div class="detail-item">
+                        <label>Name:</label>
+                        <p>{{ complaint.user_name }}</p>
+                    </div>
+
+                    <div class="detail-item">
+                        <label>Email:</label>
+                        <p><a href="mailto:{{ complaint.email }}">{{ complaint.email }}</a></p>
+                    </div>
+
+                    <div class="detail-item">
+                        <label>Phone:</label>
+                        <p><a href="tel:{{ complaint.phone }}">{{ complaint.phone }}</a></p>
+                    </div>
+
+                    <hr class="divider">
+
+                    <h3>Assignment</h3>
+                    
+                    <div class="detail-item">
+                        <label>Department:</label>
+                        <p>{{ complaint.department|capitalize if complaint.department else 'Not assigned' }}</p>
+                    </div>
+
+                    <div class="detail-item">
+                        <label>Technician:</label>
+                        <p>{{ complaint.technician_name if complaint.technician_name else 'Not assigned' }}</p>
+                    </div>
+
+                    <!-- Assignment Form (Show only if status is pending) -->
+                    {% if complaint.status == 'pending' and technicians %}
+                    <div class="assignment-form">
+                        <h4>Assign Technician</h4>
+                        <form action="{{ url_for('assign_technician', complaint_id=complaint.id) }}" method="POST">
+                            <select name="technician_id" required>
+                                <option value="">Select Technician</option>
+                                {% for tech in technicians %}
+                                <option value="{{ tech.id }}">{{ tech.name }} ({{ tech.department_name|capitalize }})</option>
+                                {% endfor %}
+                            </select>
+                            <button type="submit" class="btn-assign">Assign Technician</button>
+                        </form>
+                    </div>
+                    {% endif %}
+
+                    <!-- Status Update Form (Show only if assigned or in progress) -->
+                    {% if complaint.status in ['assigned', 'in_progress'] %}
+                    <div class="status-update-form">
+                        <h4>Update Status</h4>
+                        <form action="{{ url_for('update_status', complaint_id=complaint.id) }}" method="POST">
+                            <select name="status" required>
+                                <option value="">Select New Status</option>
+                                <option value="in_progress">In Progress</option>
+                                <option value="resolved">Resolved</option>
+                                <option value="rejected">Rejected</option>
+                            </select>
+                            <textarea name="remarks" placeholder="Add remarks (optional)" rows="2"></textarea>
+                            <button type="submit" class="btn-update">Update Status</button>
+                        </form>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Status Timeline -->
+            <div class="timeline-card">
+                <h3>Status Timeline</h3>
+                
+                <div class="timeline">
+                    {% for update in status_updates %}
+                    <div class="timeline-item">
+                        <div class="timeline-marker status-{{ update.status }}"></div>
+                        <div class="timeline-content">
+                            <div class="timeline-header">
+                                <span class="timeline-status">{{ update.status|replace('_', ' ')|capitalize }}</span>
+                                <span class="timeline-date">{{ update.created_at.strftime('%B %d, %Y at %I:%M %p') }}</span>
+                            </div>
+                            {% if update.remarks %}
+                            <p class="timeline-remarks">{{ update.remarks }}</p>
+                            {% endif %}
+                            <p class="timeline-user">Updated by: {{ update.updated_by }}</p>
+                        </div>
+                    </div>
+                    {% else %}
+                    <p class="text-center">No status updates yet.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Photo Modal -->
+    <div id="photoModal" class="modal" onclick="closePhotoModal()">
+        <span class="close-modal">&times;</span>
+        <img class="modal-content" id="modalImage">
+    </div>
+
+    <script>
+        // Photo modal functions
+        function openPhotoModal(src) {
+            document.getElementById('photoModal').style.display = 'flex';
+            document.getElementById('modalImage').src = src;
+        }
+
+        function closePhotoModal() {
+            document.getElementById('photoModal').style.display = 'none';
+        }
+
+        // Close modal with Escape key
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closePhotoModal();
+            }
+        });
+    </script>
+
+    <style>
+        .breadcrumb {
+            margin-bottom: 1.5rem;
+        }
+        
+        .breadcrumb a {
+            color: #3498db;
+            text-decoration: none;
+        }
+        
+        .breadcrumb a:hover {
+            text-decoration: underline;
+        }
+        
+        .complaint-detail-container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .complaint-header {
+            background: white;
+            padding: 1.5rem 2rem;
+            border-radius: 8px;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .complaint-header h2 {
+            margin: 0 0 0.5rem 0;
+            color: #2c3e50;
+        }
+        
+        .submitted-date {
+            color: #7f8c8d;
+            font-size: 0.9rem;
+            margin: 0;
+        }
+        
+        .status-badge-large {
+            padding: 0.5rem 1.5rem;
+            border-radius: 25px;
+            font-size: 1rem;
+            font-weight: 500;
+        }
+        
+        .status-badge-large.status-pending { background: #fef9e7; color: #f39c12; }
+        .status-badge-large.status-assigned { background: #e8f4fd; color: #3498db; }
+        .status-badge-large.status-in_progress { background: #e8f8f5; color: #1abc9c; }
+        .status-badge-large.status-resolved { background: #eafaf1; color: #27ae60; }
+        .status-badge-large.status-rejected { background: #fdeded; color: #e74c3c; }
+        
+        .detail-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .detail-card {
+            background: white;
+            padding: 1.5rem 2rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        .detail-card h3 {
+            margin: 0 0 1.5rem 0;
+            color: #2c3e50;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid #ecf0f1;
+        }
+        
+        .detail-item {
+            margin-bottom: 1.2rem;
+        }
+        
+        .detail-item label {
+            display: block;
+            font-weight: 600;
+            color: #7f8c8d;
+            font-size: 0.9rem;
+            margin-bottom: 0.25rem;
+        }
+        
+        .detail-item p {
+            margin: 0;
+            color: #2c3e50;
+            line-height: 1.5;
+        }
+        
+        .detail-item a {
+            color: #3498db;
+            text-decoration: none;
+        }
+        
+        .detail-item a:hover {
+            text-decoration: underline;
+        }
+        
+        .category-tag {
+            display: inline-block;
+            padding: 0.25rem 1rem;
+            border-radius: 15px;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+        
+        .category-road {
+            background: #e8f4fd;
+            color: #3498db;
+        }
+        
+        .category-electricity {
+            background: #fef9e7;
+            color: #f39c12;
+        }
+        
+        .category-garbage {
+            background: #e8f8f5;
+            color: #1abc9c;
+        }
+        
+        .description-text {
+            background: #f8f9fa;
+            padding: 1rem;
+            border-radius: 4px;
+            white-space: pre-wrap;
+        }
+        
+        .photo-container {
+            margin-top: 0.5rem;
+        }
+        
+        .complaint-photo {
+            max-width: 100%;
+            max-height: 300px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: opacity 0.3s;
+        }
+        
+        .complaint-photo:hover {
+            opacity: 0.9;
+        }
+        
+        .divider {
+            margin: 1.5rem 0;
+            border: none;
+            border-top: 1px solid #ecf0f1;
+        }
+        
+        .assignment-form, .status-update-form {
+            background: #f8f9fa;
+            padding: 1.5rem;
+            border-radius: 4px;
+            margin-top: 1.5rem;
+        }
+        
+        .assignment-form h4, .status-update-form h4 {
+            margin: 0 0 1rem 0;
+            color: #2c3e50;
+        }
+        
+        .assignment-form select, .status-update-form select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            margin-bottom: 1rem;
+            font-size: 1rem;
+        }
+        
+        .status-update-form textarea {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            margin-bottom: 1rem;
+            font-size: 1rem;
+            resize: vertical;
+        }
+        
+        .btn-assign, .btn-update {
+            width: 100%;
+            padding: 0.75rem;
+            border: none;
+            border-radius: 4px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        
+        .btn-assign {
+            background: #3498db;
+            color: white;
+        }
+        
+        .btn-assign:hover {
+            background: #2980b9;
+        }
+        
+        .btn-update {
+            background: #27ae60;
+            color: white;
+        }
+        
+        .btn-update:hover {
+            background: #219a52;
+        }
+        
+        .timeline-card {
+            background: white;
+            padding: 1.5rem 2rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        .timeline-card h3 {
+            margin: 0 0 1.5rem 0;
+            color: #2c3e50;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid #ecf0f1;
+        }
+        
+        .timeline {
+            position: relative;
+            padding-left: 2rem;
+        }
+        
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 6px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: #ecf0f1;
+        }
+        
+        .timeline-item {
+            position: relative;
+            margin-bottom: 2rem;
+        }
+        
+        .timeline-marker {
+            position: absolute;
+            left: -2rem;
+            top: 0;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            border: 2px solid white;
+            z-index: 1;
+        }
+        
+        .timeline-marker.status-pending { background: #f39c12; }
+        .timeline-marker.status-assigned { background: #3498db; }
+        .timeline-marker.status-in_progress { background: #1abc9c; }
+        .timeline-marker.status-resolved { background: #27ae60; }
+        .timeline-marker.status-rejected { background: #e74c3c; }
+        
+        .timeline-content {
+            background: #f8f9fa;
+            padding: 1rem;
+            border-radius: 4px;
+        }
+        
+        .timeline-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+        
+        .timeline-status {
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        .timeline-date {
+            font-size: 0.85rem;
+            color: #7f8c8d;
+        }
+        
+        .timeline-remarks {
+            margin: 0.5rem 0;
+            color: #34495e;
+        }
+        
+        .timeline-user {
+            margin: 0.5rem 0 0 0;
+            font-size: 0.85rem;
+            color: #7f8c8d;
+            font-style: italic;
+        }
+        
+        /* Modal styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.9);
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .modal-content {
+            max-width: 90%;
+            max-height: 90%;
+            object-fit: contain;
+        }
+        
+        .close-modal {
+            position: absolute;
+            top: 20px;
+            right: 30px;
+            color: white;
+            font-size: 40px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        
+        .close-modal:hover {
+            color: #ccc;
+        }
+
+        .alert {
+            padding: 1rem;
+            border-radius: 4px;
+            margin-bottom: 1rem;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+    </style>
+</body>
+</html>

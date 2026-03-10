@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SnapFix - Smart Public Service CRM</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <header>
+        <h1>SnapFix</h1>
+        <nav>
+            <a href="{{ url_for('index') }}">Home</a>
+            <a href="{{ url_for('report') }}">Report Issue</a>
+            <a href="{{ url_for('logout') }}">Logout</a>
+        </nav>
+    </header>
+    
+    <main>
+        <section class="hero">
+            <h2>Report Civic Issues Instantly</h2>
+            <p>Road problems, Electricity issues, Garbage collection - Report them all with SnapFix</p>
+            <a href="/report" class="btn">Report Now</a>
+        </section>
+        
+        <section class="categories">
+            <h3>Categories</h3>
+            <div class="category-grid">
+                <div class="category-card">Road</div>
+                <div class="category-card">Electricity</div>
+                <div class="category-card">Garbage</div>
+            </div>
+        </section>
+    </main>
+</body>
+</html>

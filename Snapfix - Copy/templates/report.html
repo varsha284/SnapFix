@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Report Issue - SnapFix</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/report.css') }}">
+</head>
+<body>
+    <header>
+        <h1>SnapFix</h1>
+        <nav>
+            <a href="/">Home</a>
+            <a href="/report">Report Issue</a>
+            <a href="/admin">Admin</a>
+        </nav>
+    </header>
+
+    <main class="report-container">
+        <h2>Report a Civic Issue</h2>
+        
+        <form id="reportForm" class="report-form" method="POST" enctype="multipart/form-data">
+            <div class="form-group">
+                <label for="name">Your Name</label>
+                <input type="text" id="name" name="name" required>
+            </div>
+
+            <div class="form-group">
+                <label for="email">Email</label>
+                <input type="email" id="email" name="email" required>
+            </div>
+
+            <div class="form-group">
+                <label for="phone">Phone Number</label>
+                <input type="tel" id="phone" name="phone" required>
+            </div>
+
+            <div class="form-group">
+                <label for="category">Issue Category</label>
+                <select id="category" name="category" required>
+                    <option value="">Select Category</option>
+                    <option value="road">Road Issue</option>
+                    <option value="electricity">Electricity Issue</option>
+                    <option value="garbage">Garbage Issue</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="description">Description</label>
+                <textarea id="description" name="description" rows="4" required></textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="location">Location</label>
+                <div class="location-input">
+                    <input type="text" id="location" name="location" placeholder="Enter address or use location button" required>
+                    <button type="button" id="getLocationBtn" class="btn-location">📍 Get My Location</button>
+                </div>
+                <div id="location-status" class="location-status"></div>
+            </div>
+
+            <div class="form-group">
+                <label for="photo">Upload Photo (Optional)</label>
+                <input type="file" id="photo" name="photo" accept="image/*">
+                <div id="photo-preview" class="photo-preview"></div>
+            </div>
+
+            <button type="submit" class="btn-submit">Submit Report</button>
+        </form>
+    </main>
+
+    <script src="{{ url_for('static', filename='js/report.js') }}"></script>
+</body>
+</html>

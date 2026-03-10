@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Technicians - SnapFix Admin</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+</head>
+<body>
+    <header>
+        <h1>SnapFix Admin</h1>
+        <nav>
+            <a href="/">Home</a>
+            <a href="/admin">Dashboard</a>
+            <a href="/admin/technicians">Technicians</a>
+        </nav>
+    </header>
+
+    <main class="admin-container">
+        <div class="header-actions">
+            <h2>Manage Technicians</h2>
+            <button class="btn-primary" onclick="showAddForm()">+ Add Technician</button>
+        </div>
+
+        <!-- Add Technician Form (Hidden by default) -->
+        <div id="addTechnicianForm" class="form-container" style="display: none;">
+            <h3>Add New Technician</h3>
+            <form action="{{ url_for('add_technician') }}" method="POST">
+                <div class="form-group">
+                    <label for="name">Name</label>
+                    <input type="text" id="name" name="name" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" name="email" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="phone">Phone</label>
+                    <input type="tel" id="phone" name="phone" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="department_id">Department</label>
+                    <select id="department_id" name="department_id" required>
+                        <option value="">Select Department</option>
+                        {% for dept in departments %}
+                        <option value="{{ dept.id }}">{{ dept.name|capitalize }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="form-actions">
+                    <button type="submit" class="btn-success">Add Technician</button>
+                    <button type="button" class="btn-secondary" onclick="hideAddForm()">Cancel</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Technicians List -->
+        <div class="technicians-grid">
+            {% for tech in technicians %}
+            <div class="technician-card status-{{ tech.status }}">
+                <div class="technician-header">
+                    <h3>{{ tech.name }}</h3>
+                    <span class="status-badge status-{{ tech.status }}">{{ tech.status|capitalize }}</span>
+                </div>
+                <div class="technician-details">
+                    <p><strong>Email:</strong> {{ tech.email }}</p>
+                    <p><strong>Phone:</strong> {{ tech.phone }}</p>
+                    <p><strong>Department:</strong> {{ tech.department_name|capitalize }}</p>
+                </div>
+            </div>
+            {% else %}
+            <p class="text-center">No technicians added yet.</p>
+            {% endfor %}
+        </div>
+    </main>
+
+    <script>
+        function showAddForm() {
+            document.getElementById('addTechnicianForm').style.display = 'block';
+        }
+        
+        function hideAddForm() {
+            document.getElementById('addTechnicianForm').style.display = 'none';
+        }
+    </script>
+
+    <style>
+        .header-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+        
+        .btn-primary {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+        
+        .btn-primary:hover {
+            background: #2980b9;
+        }
+        
+        .btn-success {
+            background: #27ae60;
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+        
+        .btn-secondary {
+            background: #95a5a6;
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+        
+        .form-container {
+            background: white;
+            padding: 2rem;
+            border-radius: 8px;
+            margin-bottom: 2rem;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        .form-actions {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+        
+        .technicians-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+        
+        .technician-card {
+            background: white;
+            border-radius: 8px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            border-left: 4px solid;
+        }
+        
+        .technician-card.status-available {
+            border-left-color: #27ae60;
+        }
+        
+        .technician-card.status-busy {
+            border-left-color: #e74c3c;
+        }
+        
+        .technician-card.status-offline {
+            border-left-color: #95a5a6;
+        }
+        
+        .technician-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+        
+        .technician-header h3 {
+            margin: 0;
+            color: #2c3e50;
+        }
+        
+        .technician-details p {
+            margin: 0.5rem 0;
+            color: #7f8c8d;
+        }
+    </style>
+</body>
+</html>

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - SnapFix</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+</head>
+<body>
+    <header>
+        <h1>SnapFix Admin</h1>
+        <nav>
+            <a href="{{ url_for('admin_dashboard') }}">Dashboard</a>
+            <a href="{{ url_for('logout') }}">Logout</a>
+        </nav>
+    </header>
+
+    <main class="admin-container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        
+        <h2>Complaint Management Dashboard</h2>
+        
+        <div class="stats-cards">
+            <div class="stat-card">
+                <h3>Total Complaints</h3>
+                <p class="stat-number">{{ complaints|length }}</p>
+            </div>
+            <div class="stat-card">
+                <h3>Pending</h3>
+                <p class="stat-number">{{ complaints|selectattr('status', 'equalto', 'pending')|list|length }}</p>
+            </div>
+            <div class="stat-card">
+                <h3>In Progress</h3>
+                <p class="stat-number">{{ complaints|selectattr('status', 'equalto', 'in_progress')|list|length }}</p>
+            </div>
+            <div class="stat-card">
+                <h3>Resolved</h3>
+                <p class="stat-number">{{ complaints|selectattr('status', 'equalto', 'resolved')|list|length }}</p>
+            </div>
+        </div>
+
+        <div class="complaints-table-container">
+            <table class="complaints-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Complaint #</th>
+                        <th>User</th>
+                        <th>Category</th>
+                        <th>Location</th>
+                        <th>Status</th>
+                        <th>Department</th>
+                        <th>Technician</th>
+                        <th>Date</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for complaint in complaints %}
+                    <tr>
+                        <td>{{ complaint.id }}</td>
+                        <td>{{ complaint.complaint_id }}</td>
+                        <td>
+                            {{ complaint.user_name }}<br>
+                            <small>{{ complaint.email }}</small><br>
+                            <small>{% if complaint.phone %}{{ complaint.phone }}{% else %}No phone{% endif %}</small>
+                        </td>
+                        <td>{{ complaint.category|capitalize }}</td>
+                        <td>{{ complaint.location[:50] }}...</td>
+                        <td>
+                            <span class="status-badge status-{{ complaint.status }}">
+                                {{ complaint.status|replace('_', ' ')|capitalize }}
+                            </span>
+                        </td>
+                        <td>{{ complaint.department_name or 'Not Assigned' }}</td>
+                        <td>{{ complaint.technician_name or 'Not Assigned' }}</td>
+                        <td>{% if complaint.created_at %}{{ complaint.created_at.strftime('%Y-%m-%d') }}{% else %}N/A{% endif %}</td>
+                        <td>
+                            <button class="btn-action" onclick='viewComplaint("{{ complaint.id }}")'>View</button>
+                            <button class="btn-action" onclick='confirmAssign("{{ complaint.id }}")'>Assign</button>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="10" class="text-center">No complaints found</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+    <script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+</body>
+</html>
